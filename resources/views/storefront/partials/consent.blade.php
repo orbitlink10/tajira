@@ -3,7 +3,7 @@
     $requiresConsent = setting('analytics.require_consent', true);
 @endphp
 
-@if($gaId && $requiresConsent)
+@if(($gaId || config('tajira.analytics.google_ads_id') || config('tajira.analytics.meta_pixel_id')) && $requiresConsent)
     <div
         x-data="consentBanner()"
         x-show="visible"

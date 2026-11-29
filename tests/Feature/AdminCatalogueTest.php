@@ -16,6 +16,32 @@ class AdminCatalogueTest extends TestCase
 {
     use CreatesStoreData, RefreshDatabase;
 
+    public function test_admin_can_create_and_update_long_product_descriptions(): void
+    {
+        $admin = $this->admin();
+        $description = '<p>'.str_repeat('Detailed product specification. ', 4000).'</p>';
+        $payload = [
+            'name' => 'Long description product',
+            'slug' => 'long-description-product',
+            'sku' => 'LONG-DESCRIPTION',
+            'product_type' => 'simple',
+            'status' => 'draft',
+            'tax_mode' => 'default',
+            'description' => $description.'<script>alert(1)</script>',
+        ];
+
+        $this->actingAs($admin)->post(route('admin.products.store'), $payload)
+            ->assertSessionHasNoErrors()->assertRedirect();
+
+        $product = Product::query()->where('sku', 'LONG-DESCRIPTION')->firstOrFail();
+        $this->assertSame($description, $product->description);
+
+        $payload['description'] = $description.'<p>Updated specifications.</p>';
+        $this->actingAs($admin)->put(route('admin.products.update', $product), $payload)
+            ->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertSame($payload['description'], $product->fresh()->description);
+    }
+
     public function test_admin_can_create_and_update_a_product_with_structured_attributes_and_slug_redirect(): void
     {
         Storage::fake('public');

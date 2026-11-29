@@ -51,6 +51,9 @@ class ProductController extends Controller
         ]);
 
         $primaryCategory = $product->primaryCategory;
+        $selectedVariant = $request->filled('variant')
+            ? $product->activeVariants->firstWhere('id', (int) $request->query('variant')) : null;
+        abort_if($request->filled('variant') && ! $selectedVariant, 404);
         $crumbs = [['name' => 'Home', 'url' => '/']];
 
         if ($primaryCategory) {
@@ -66,9 +69,9 @@ class ProductController extends Controller
         $meta = $seo->forProduct($product);
         $jsonLd = [
             $structured->breadcrumbs($crumbs),
-            $product->product_type === 'variant' && $product->activeVariants->isNotEmpty()
+            $selectedVariant ? $structured->variant($product, $selectedVariant) : ($product->product_type === 'variant' && $product->activeVariants->isNotEmpty()
                 ? $structured->productGroup($product)
-                : $structured->product($product),
+                : $structured->product($product)),
         ];
 
         $faqData = $product->faqs->map(fn ($faq) => ['question' => $faq->question, 'answer' => $faq->answer])->all();
@@ -78,7 +81,7 @@ class ProductController extends Controller
             $jsonLd[] = $faqSchema;
         }
 
-        return view('storefront.products.show', compact('product', 'crumbs', 'meta', 'jsonLd', 'faqData'));
+        return view('storefront.products.show', compact('product', 'selectedVariant', 'crumbs', 'meta', 'jsonLd', 'faqData'));
     }
 
     public function search(Request $request, SearchService $search, SeoService $seo)

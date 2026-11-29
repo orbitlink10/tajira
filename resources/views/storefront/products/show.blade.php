@@ -12,6 +12,7 @@
             || $product->activeVariants->contains(fn ($variant) => $variant->isAvailable());
         $warranty = $product->warranty_text ?: setting('checkout.warranty_summary');
         $returns = $product->returns_text ?: setting('checkout.returns_summary');
+        if ($selectedVariant) $inStock = $selectedVariant->isAvailable();
     @endphp
 
     <div class="container-page pt-5">
@@ -104,12 +105,20 @@
                 @endif
 
                 <div class="mt-5 rounded-xl border border-ink-200 bg-white p-5">
-                    <x-price :product="$product" size="lg" />
+                    @if($selectedVariant)
+                        <p class="text-sm font-semibold">{{ $selectedVariant->name }} · SKU {{ $selectedVariant->sku }}</p>
+                        <p class="text-2xl font-bold">{{ $product->price_on_request ? 'Request price' : money($selectedVariant->effectivePriceMinor()) }}</p>
+                    @else
+                        <x-price :product="$product" size="lg" />
+                    @endif
+                    @if(($selectedVariant ?? $product)->merchant_review['condition'] ?? null)
+                        <p class="mt-1 text-sm">Condition: {{ ucfirst(($selectedVariant ?? $product)->merchant_review['condition']) }}</p>
+                    @endif
 
                     <div class="mt-3 flex flex-wrap items-center gap-2">
                         <span class="badge {{ $inStock ? 'bg-emerald-50 text-emerald-800' : 'bg-ink-100 text-ink-700' }}">
                             <span class="h-1.5 w-1.5 rounded-full {{ $inStock ? 'bg-emerald-600' : 'bg-ink-400' }}" aria-hidden="true"></span>
-                            {{ $product->stockLabel() }}
+                            {{ $selectedVariant ? ($inStock ? 'In stock' : 'Out of stock') : $product->stockLabel() }}
                         </span>
                         @if($product->taxInclusive())
                             <span class="text-xs text-ink-500">Tax included at the configured rate</span>
@@ -126,10 +135,10 @@
                             @if($product->activeVariants->isNotEmpty())
                                 <div>
                                     <label for="variant" class="field-label">Choose a variant</label>
-                                    <select id="variant" name="variant_id" class="field-input" required>
+                                    <select id="variant" name="variant_id" class="field-input" required onchange="if (this.value) window.location.assign(@js(route('products.show', $product->slug)) + '?variant=' + encodeURIComponent(this.value))">
                                         <option value="">Select an option</option>
                                         @foreach($product->activeVariants as $variant)
-                                            <option value="{{ $variant->id }}" @disabled(!$variant->isAvailable() && !$product->allow_oversell)>
+                                            <option value="{{ $variant->id }}" @selected($selectedVariant?->id === $variant->id) @disabled(!$variant->isAvailable() && !$product->allow_oversell)>
                                                 {{ $variant->name }}{{ $variant->sku ? ' — '.$variant->sku : '' }} — {{ $variant->effectivePriceMinor() !== null ? money($variant->effectivePriceMinor()) : 'Request price' }}
                                             </option>
                                         @endforeach

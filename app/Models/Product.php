@@ -32,6 +32,8 @@ class Product extends Model
     protected function casts(): array
     {
         return [
+            'merchant_review' => 'array',
+            'merchant_first_exported_at' => 'datetime',
             'key_features' => 'array',
             'applications' => 'array',
             'package_contents' => 'array',
@@ -212,6 +214,10 @@ class Product extends Model
 
     public function effectivePriceMinor(?ProductVariant $variant = null): ?int
     {
+        if ($this->price_on_request) {
+            return null;
+        }
+
         if ($variant) {
             if ($variant->sale_price_minor !== null) {
                 return $variant->sale_price_minor;

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Article;
 use App\Models\Product;
 use App\Models\ProductReview;
+use App\Models\ProductVariant;
 
 class StructuredDataService
 {
@@ -139,7 +140,7 @@ class StructuredDataService
             $data['mpn'] = $product->mpn;
         }
 
-        if ($product->gtin && in_array(strlen((string) $product->gtin), [8, 12, 13, 14], true)) {
+        if (MerchantFeedService::validGtin($product->gtin)) {
             $key = match (strlen((string) $product->gtin)) {
                 8 => 'gtin8',
                 12 => 'gtin12',
@@ -197,20 +198,36 @@ class StructuredDataService
             'productGroupID' => $product->sku,
             'url' => route('products.show', $product->slug),
             'brand' => $product->brand ? ['@type' => 'Brand', 'name' => $product->brand->name] : null,
-            'variesBy' => ['https://schema.org/description'],
+            'variesBy' => $variants->flatMap(fn ($v) => array_keys($v->attributes ?? []))->unique()->filter(fn ($key) => in_array($key, ['color', 'size', 'material', 'pattern', 'age_group', 'gender']))->map(fn ($key) => 'https://schema.org/'.match ($key) {
+                'age_group' => 'suggestedAge', 'gender' => 'suggestedGender', default => $key
+            })->values()->all(),
             'hasVariant' => $variants->map(function ($variant) use ($product) {
-                $offer = $this->offerFor($product, $variant);
-
-                return array_filter([
-                    '@type' => 'Product',
-                    'name' => $product->name.' — '.$variant->name,
-                    'sku' => $variant->sku,
-                    'mpn' => $variant->mpn ?: null,
-                    'image' => $product->images->map(fn ($image) => $image->url())->all(),
-                    'offers' => $offer,
-                ]);
+                return $this->variant($product, $variant);
             })->values()->all(),
         ];
+    }
+
+    public function variant(Product $product, ProductVariant $variant): array
+    {
+        $data = $this->product($product);
+        unset($data['mpn'], $data['model'], $data['gtin8'], $data['gtin12'], $data['gtin13'], $data['gtin14'], $data['offers']);
+        $data['name'] = $product->name.' — '.$variant->name;
+        $data['sku'] = $variant->sku;
+        $data['url'] = route('products.show', $product->slug).'?variant='.$variant->id;
+        if ($variant->mpn) {
+            $data['mpn'] = $variant->mpn;
+        }
+        if (MerchantFeedService::validGtin($variant->gtin)) {
+            $data['gtin'.strlen($variant->gtin)] = $variant->gtin;
+        }
+        foreach (array_intersect_key($variant->attributes ?? [], array_flip(['color', 'size', 'material', 'pattern'])) as $key => $value) {
+            $data[$key] = $value;
+        }
+        if ($offer = $this->offerFor($product, $variant)) {
+            $data['offers'] = $offer;
+        }
+
+        return $data;
     }
 
     public function article(Article $article): array
@@ -265,11 +282,13 @@ class StructuredDataService
 
         $offer = [
             '@type' => 'Offer',
-            'url' => route('products.show', $product->slug),
+            'url' => route('products.show', $product->slug).($variant ? '?variant='.$variant->id : ''),
             'priceCurrency' => 'KES',
             'price' => number_format($price / 100, 2, '.', ''),
             'availability' => $available ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-            'itemCondition' => 'https://schema.org/NewCondition',
+            'itemCondition' => 'https://schema.org/'.match (($variant ?? $product)->merchant_review['condition'] ?? 'new') {
+                'used' => 'UsedCondition', 'refurbished' => 'RefurbishedCondition', default => 'NewCondition',
+            },
             'seller' => ['@type' => 'Organization', 'name' => setting('business.name', 'Tajira')],
         ];
 

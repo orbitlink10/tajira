@@ -133,11 +133,8 @@
     @if($order->isPaid())
         <script>
             (function () {
-                var key = 'tajira_purchase_{{ $order->number }}';
-                if (localStorage.getItem(key)) return;
-                localStorage.setItem(key, '1');
                 window.dataLayer = window.dataLayer || [];
-                window.dataLayer.push({
+                var purchase = {
                     event: 'purchase',
                     ecommerce: {
                         transaction_id: @json($order->number),
@@ -157,7 +154,37 @@
                             @endforeach
                         ]
                     }
-                });
+                };
+                var adsId = @json(config('tajira.analytics.google_ads_id'));
+                var label = @json(config('tajira.analytics.google_ads_purchase_label'));
+                var gaId = @json(setting('seo.ga4_id'));
+                var requiresConsent = @json((bool) setting('analytics.require_consent', true));
+                var sent = false;
+                function read(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+                function write(key) { try { localStorage.setItem(key, '1'); } catch (e) {} }
+                function sendPurchase() {
+                    if (sent || (requiresConsent && read('tajira_analytics_consent') !== 'granted')) return;
+                    if (typeof window.gtag !== 'function' || (!gaId && !(adsId && label))) return;
+                    sent = true;
+                    var transaction = purchase.ecommerce.transaction_id;
+                    // Destinations deduplicate this same transaction ID across browsers/devices.
+                    if (gaId && !read('tajira_ga_purchase_' + gaId + '_' + transaction)) {
+                        window.dataLayer.push(purchase);
+                        window.gtag('event', 'purchase', Object.assign({send_to: gaId}, purchase.ecommerce));
+                        write('tajira_ga_purchase_' + gaId + '_' + transaction);
+                    }
+                    if (adsId && label && !read('tajira_ads_purchase_' + adsId + '/' + label + '_' + transaction)) {
+                        window.gtag('event', 'conversion', {
+                            send_to: adsId + '/' + label,
+                            value: purchase.ecommerce.value,
+                            currency: purchase.ecommerce.currency,
+                            transaction_id: transaction
+                        });
+                        write('tajira_ads_purchase_' + adsId + '/' + label + '_' + transaction);
+                    }
+                }
+                window.addEventListener('tajira-consent-granted', sendPurchase);
+                sendPurchase();
             })();
         </script>
     @endif

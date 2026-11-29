@@ -629,7 +629,7 @@ class ProductController extends Controller
             'status' => ['required', 'in:draft,pending_review,scheduled,published,archived'],
             'scheduled_at' => ['nullable', 'date'],
             'short_description' => ['nullable', 'string', 'max:1000'],
-            'description' => ['nullable', 'string', 'max:100000'],
+            'description' => ['nullable', 'string'],
             'youtube_url' => ['nullable', 'string', 'max:2048', function ($attribute, $value, $fail) {
                 if (\App\Support\YoutubeVideo::id($value) === null) {
                     $fail('Enter a valid YouTube watch, share, Shorts or embed URL.');

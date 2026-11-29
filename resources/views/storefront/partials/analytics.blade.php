@@ -1,15 +1,17 @@
 @php
     $gaId = setting('seo.ga4_id');
     $requiresConsent = setting('analytics.require_consent', true);
+    $adsId = config('tajira.analytics.google_ads_id');
     $pixelId = config('tajira.analytics.meta_pixel_id');
 @endphp
 
-@if($gaId)
+@if($gaId || $adsId)
     <script>
         (function () {
             window.dataLayer = window.dataLayer || [];
             window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
             var measurementId = @json($gaId);
+            var adsId = @json($adsId);
             var requiresConsent = @json((bool) $requiresConsent);
             var loaded = false;
 
@@ -18,10 +20,11 @@
                 loaded = true;
                 var script = document.createElement('script');
                 script.async = true;
-                script.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(measurementId);
+                script.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(measurementId || adsId);
                 document.head.appendChild(script);
                 window.gtag('js', new Date());
-                window.gtag('config', measurementId, { anonymize_ip: true });
+                if (measurementId) window.gtag('config', measurementId, { anonymize_ip: true });
+                if (adsId) window.gtag('config', adsId);
             };
 
             if (!requiresConsent || localStorage.getItem('tajira_analytics_consent') === 'granted') {

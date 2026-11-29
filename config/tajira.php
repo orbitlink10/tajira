@@ -78,6 +78,8 @@ return [
     ],
 
     'analytics' => [
+        'google_ads_id' => env('GOOGLE_ADS_ID', ''),
+        'google_ads_purchase_label' => env('GOOGLE_ADS_PURCHASE_LABEL', ''),
         'ga4_id' => env('GA4_MEASUREMENT_ID', ''),
         'gsc_verification' => env('GSC_VERIFICATION', ''),
         'meta_pixel_id' => env('META_PIXEL_ID', ''),
@@ -85,6 +87,7 @@ return [
     ],
 
     'feeds' => [
+        'checkout_verified' => (bool) env('MERCHANT_CHECKOUT_VERIFIED', false),
         'merchant_enabled' => (bool) env('MERCHANT_CENTER_ENABLED', false),
         'merchant_token' => env('MERCHANT_FEED_TOKEN', ''),
     ],

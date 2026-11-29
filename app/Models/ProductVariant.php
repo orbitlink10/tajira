@@ -15,6 +15,8 @@ class ProductVariant extends Model
     protected function casts(): array
     {
         return [
+            'merchant_review' => 'array',
+            'merchant_first_exported_at' => 'datetime',
             'attributes' => 'array',
             'price_minor' => 'integer',
             'sale_price_minor' => 'integer',
@@ -42,7 +44,7 @@ class ProductVariant extends Model
 
     public function effectivePriceMinor(): ?int
     {
-        return $this->sale_price_minor ?? $this->price_minor ?? $this->product?->effectivePriceMinor();
+        return $this->product?->effectivePriceMinor($this);
     }
 
     public function attributesLabel(): string
