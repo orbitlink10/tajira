@@ -46,7 +46,7 @@ class ImportProductSpecifications extends Command
         DB::transaction(function () use ($records, $audit, $dryRun, &$updated, &$skipped, &$backup, $backupPath) {
             foreach ($records as $record) {
                 $product = Product::where('sku', $record['sku'])->lockForUpdate()->sole();
-                $existing = array_filter($product->specificationRows(), fn ($row) => ! Str::contains(Str::lower($row['label']), ['source', 'provenance']));
+                $existing = $product->publicSpecificationRows();
                 if ($existing !== []) {
                     $skipped++;
                     continue;

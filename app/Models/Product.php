@@ -337,4 +337,12 @@ class Product extends Model
             ->values()
             ->all();
     }
+
+    public function publicSpecificationRows(): array
+    {
+        return array_values(array_filter($this->specificationRows(), fn ($row) =>
+            ! preg_match('/^(?:(?:specifications?|manufacturer|reference|data|documentation)\s+)?sources?(?:\s+(?:url|link|notes?))?$/i', trim($row['label']))
+            && ! Str::contains(Str::lower($row['label']), 'provenance')
+        ));
+    }
 }

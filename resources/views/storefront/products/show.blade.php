@@ -6,10 +6,7 @@
         $galleryImages = $images->isNotEmpty()
             ? $images->map(fn ($image) => ['url' => $image->url(), 'alt' => $image->alt, 'width' => $image->width ?: 800, 'height' => $image->height ?: 800])->values()
             : collect([['url' => asset('images/product-placeholder.svg'), 'alt' => $product->name.' image pending', 'width' => 800, 'height' => 800]]);
-        $specifications = array_values(array_filter(
-            $product->specificationRows(),
-            fn ($row) => ! \Illuminate\Support\Str::contains(strtolower($row['label']), ['source', 'provenance'])
-        ));
+        $specifications = $product->publicSpecificationRows();
         $inStock = $product->isAvailable()
             || $product->allow_oversell
             || $product->activeVariants->contains(fn ($variant) => $variant->isAvailable());

@@ -42,6 +42,8 @@ class ProductSpecificationsTest extends TestCase
             'technical_specifications' => [
                 ['label' => 'Ethernet ports', 'value' => '2 x Gigabit RJ45'],
                 ['label' => 'Operating temperature', 'value' => '-10 to 70 °C'],
+                ['label' => 'Power Source', 'value' => '12 V DC'],
+                ['label' => 'Radio Resource Management', 'value' => '802.11k supported'],
                 ['label' => 'Specification Source', 'value' => 'https://manufacturer.example/specifications'],
             ],
             'source_notes' => 'Internal manufacturer research notes',
@@ -49,6 +51,7 @@ class ProductSpecificationsTest extends TestCase
 
         $this->get(route('products.show', $product->slug))->assertOk()
             ->assertSee('2 x Gigabit RJ45')->assertSee('-10 to 70 °C')
+            ->assertSee('Power Source')->assertSee('802.11k supported')
             ->assertDontSee('Internal manufacturer research notes')
             ->assertDontSee('manufacturer.example')
             ->assertDontSee('Structured specifications for this product are still being verified');
