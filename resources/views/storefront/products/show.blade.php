@@ -6,7 +6,10 @@
         $galleryImages = $images->isNotEmpty()
             ? $images->map(fn ($image) => ['url' => $image->url(), 'alt' => $image->alt, 'width' => $image->width ?: 800, 'height' => $image->height ?: 800])->values()
             : collect([['url' => asset('images/product-placeholder.svg'), 'alt' => $product->name.' image pending', 'width' => 800, 'height' => 800]]);
-        $specifications = $product->specificationRows();
+        $specifications = array_values(array_filter(
+            $product->specificationRows(),
+            fn ($row) => ! \Illuminate\Support\Str::contains(strtolower($row['label']), ['source', 'provenance'])
+        ));
         $inStock = $product->isAvailable()
             || $product->allow_oversell
             || $product->activeVariants->contains(fn ($variant) => $variant->isAvailable());
@@ -259,9 +262,6 @@
                                 </tbody>
                             </table>
                         </div>
-                        @if($product->source_notes)
-                            <p class="mt-2 text-xs text-ink-500">Specification source notes: {{ $product->source_notes }}</p>
-                        @endif
                     @endif
                 </section>
 
