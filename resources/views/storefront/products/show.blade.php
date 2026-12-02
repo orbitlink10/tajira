@@ -98,10 +98,6 @@
 
                 @if($product->short_description)
                     <p class="mt-4 text-base leading-7 text-ink-700">{{ $product->short_description }}</p>
-                @elseif(blank($product->description))
-                    <div class="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
-                        <strong>Catalogue record pending verification.</strong> Manufacturer specifications, package contents, availability and approved Tajira pricing for this model are being confirmed. Request a quotation for a verified response.
-                    </div>
                 @endif
 
                 <div class="mt-5 rounded-xl border border-ink-200 bg-white p-5">
