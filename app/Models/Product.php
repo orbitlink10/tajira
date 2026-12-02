@@ -37,6 +37,7 @@ class Product extends Model
             'key_features' => 'array',
             'applications' => 'array',
             'package_contents' => 'array',
+            'technical_specifications' => 'array',
             'price_minor' => 'integer',
             'sale_price_minor' => 'integer',
             'sale_starts_at' => 'datetime',
@@ -329,6 +330,10 @@ class Product extends Model
                 ];
             })
             ->filter(fn ($row) => filled($row['label']) && filled($row['value']))
+            ->concat(collect($this->technical_specifications ?? [])
+                ->filter(fn ($row) => is_array($row) && filled($row['label'] ?? null) && filled($row['value'] ?? null))
+                ->map(fn ($row) => ['label' => $row['label'], 'value' => $row['value'], 'unit' => $row['unit'] ?? null]))
+            ->unique(fn ($row) => Str::lower(trim($row['label'])))
             ->values()
             ->all();
     }
