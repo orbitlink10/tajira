@@ -41,7 +41,7 @@ class ProductController extends Controller
             })
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->query('status')))
             ->when($request->filled('brand'), fn ($query) => $query->whereHas('brand', fn ($q) => $q->where('slug', $request->query('brand'))))
-            ->orderByDesc('updated_at')
+            ->orderBy('id')
             ->paginate(20)
             ->withQueryString();
 
@@ -196,6 +196,10 @@ class ProductController extends Controller
     public function preview(Product $product, SeoService $seo)
     {
         $this->authorize('catalogue.view');
+        if ($product->isPublished()) {
+            return redirect()->route('products.show', $product->slug);
+        }
+
         $product->load([
             'brand', 'primaryCategory', 'categories', 'primaryImage', 'images', 'documents',
             'activeVariants', 'attributeValues.attribute', 'attributeValues.attributeValue',

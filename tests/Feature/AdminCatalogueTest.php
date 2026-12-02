@@ -16,6 +16,44 @@ class AdminCatalogueTest extends TestCase
 {
     use CreatesStoreData, RefreshDatabase;
 
+    public function test_product_positions_remain_stable_after_an_edit(): void
+    {
+        $admin = $this->admin();
+        $first = $this->product(['name' => 'First fixed product']);
+        $second = $this->product(['name' => 'Second fixed product']);
+        $third = $this->product(['name' => 'Third fixed product']);
+
+        $assertOrder = fn ($products) => $products->pluck('id')->all() === [$first->id, $second->id, $third->id];
+        $this->actingAs($admin)->get(route('admin.products.index'))
+            ->assertOk()->assertViewHas('products', $assertOrder);
+
+        $this->put(route('admin.products.update', $second), [
+            'name' => 'Renamed fixed product',
+            'slug' => $second->slug,
+            'sku' => $second->sku,
+            'product_type' => 'simple',
+            'status' => 'published',
+            'tax_mode' => 'default',
+            'price' => '1500',
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $this->get(route('admin.products.index'))
+            ->assertOk()->assertViewHas('products', $assertOrder);
+    }
+
+    public function test_published_product_links_use_the_public_url(): void
+    {
+        $product = $this->product(['status' => Product::STATUS_PUBLISHED]);
+        $this->actingAs($this->admin())->get(route('admin.products.index'))
+            ->assertOk()->assertSee(route('products.show', $product->slug), false)
+            ->assertDontSee(route('admin.products.preview', $product), false);
+        $this->get(route('admin.products.edit', $product))
+            ->assertOk()->assertSee(route('products.show', $product->slug), false)
+            ->assertDontSee('Preview storefront');
+        $this->get(route('admin.products.preview', $product))
+            ->assertRedirect(route('products.show', $product->slug));
+    }
+
     public function test_admin_can_create_and_update_long_product_descriptions(): void
     {
         $admin = $this->admin();

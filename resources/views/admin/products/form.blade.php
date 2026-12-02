@@ -18,7 +18,9 @@
                     <form method="post" action="{{ route('admin.products.archive', $product) }}">@csrf<button class="btn btn-secondary" type="submit">Archive</button></form>
                 @endcan
             @endif
-            <a href="{{ route('admin.products.preview', $product) }}" target="_blank" class="btn btn-secondary">Preview storefront</a>
+            @if($product->isPublished())
+                <a href="{{ route('products.show', $product->slug) }}" target="_blank" rel="noopener" class="btn btn-secondary">View product</a>
+            @endif
             <a href="{{ route('admin.products.variants.index', $product) }}" class="btn btn-secondary">Variants ({{ $product->variants->count() }})</a>
             <a href="{{ route('admin.revisions.index', ['type' => 'product', 'id' => $product->id]) }}" class="btn btn-secondary">Revisions</a>
             @can('catalogue.manage')
