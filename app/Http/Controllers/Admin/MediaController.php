@@ -50,6 +50,10 @@ class MediaController extends Controller
 
         $audit->log('media.uploaded', $medium);
 
+        if ($request->expectsJson()) {
+            return response()->json(['location' => Storage::disk('public')->url($medium->path)]);
+        }
+
         return back()->with('success', 'Image optimised and uploaded.');
     }
 

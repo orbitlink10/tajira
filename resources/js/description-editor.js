@@ -31,6 +31,27 @@ export async function mountDescriptionEditor(textarea) {
         promotion: false,
         placeholder: textarea.dataset.editorPlaceholder || 'Write the product description here...',
         convert_urls: false,
+        automatic_uploads: true,
+        images_file_types: 'jpg,jpeg,png,webp',
+        images_upload_handler: async (blobInfo) => {
+            const data = new FormData();
+            data.append('image', blobInfo.blob(), blobInfo.filename());
+            data.append('alt', blobInfo.filename().replace(/\.[^.]+$/, '').replace(/[-_]/g, ' ').slice(0, 250) || 'Image');
+            const response = await fetch(textarea.dataset.uploadUrl, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': textarea.form.querySelector('[name="_token"]').value,
+                },
+                body: data,
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok || !result.location) {
+                throw new Error(Object.values(result.errors || {}).flat().join(' ') || result.message || 'Image upload failed. Please try again.');
+            }
+            return result.location;
+        },
         object_resizing: 'img,table',
         formats: {
             alignleft: { selector: 'p,h2,h3,h4,div,td,th', classes: 'content-align-left' },
@@ -45,7 +66,20 @@ export async function mountDescriptionEditor(textarea) {
     const editor = editors[0];
     if (!editor) return;
     // Preserve existing HTML verbatim unless the author changes the description.
-    textarea.form.addEventListener('submit', () => {
+    let readyToSubmit = false;
+    textarea.form.addEventListener('submit', async (event) => {
+        if (!readyToSubmit && editor.getBody().querySelector('img[src^="blob:"]')) {
+            event.preventDefault();
+            try {
+                const results = await editor.uploadImages();
+                if (results.some((result) => !result.status)) return;
+                readyToSubmit = true;
+                textarea.form.requestSubmit(event.submitter);
+            } catch (error) {
+                editor.notificationManager.open({ text: error.message || 'Image upload failed.', type: 'error' });
+            }
+            return;
+        }
         textarea.value = changed || editor.isDirty() ? editor.getContent() : original;
     });
 }

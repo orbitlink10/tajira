@@ -70,7 +70,7 @@
 <div><label for="meta_description" class="field-label">Meta description</label><textarea id="meta_description" placeholder="Write a short search-friendly summary" name="meta_description" rows="3" class="field-input">{{ old('meta_description', $product->meta_description) }}</textarea></div>
 <div>
                             <label for="description" class="field-label">Description</label>
-                            <textarea id="description" data-rich-editor name="description" rows="12" class="field-input font-mono text-xs">{{ old('description', $product->description) }}</textarea>
+                            <textarea id="description" data-rich-editor data-upload-url="{{ route('admin.media.store') }}" name="description" rows="12" class="field-input font-mono text-xs">{{ old('description', $product->description) }}</textarea>
                             <p class="mt-1 text-xs text-ink-500">Do not paste competitor copy. Content is sanitised before saving.</p>
                         </div>
             </div>

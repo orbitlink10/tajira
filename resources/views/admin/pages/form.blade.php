@@ -35,7 +35,7 @@
                     </div>
                     <div><label for="meta_description" class="field-label">Meta description</label><textarea id="meta_description" placeholder="Write a short search-friendly summary" name="meta_description" rows="3" class="field-input">{{ old('meta_description', $page->meta_description) }}</textarea></div><div class="sm:col-span-2">
                         <label for="body" class="field-label">Page Description</label>
-                        <textarea id="body" data-rich-editor data-editor-placeholder="Write the page description here..." name="body" rows="18" class="field-input font-mono text-xs">{{ old('body', $page->body) }}</textarea>
+                        <textarea id="body" data-rich-editor data-upload-url="{{ route('admin.media.store') }}" data-editor-placeholder="Write the page description here..." name="body" rows="18" class="field-input font-mono text-xs">{{ old('body', $page->body) }}</textarea>
                         <p class="mt-1 text-xs text-ink-500">Only approved HTML elements and attributes are retained. Scripts, forms and unsafe URLs are removed.</p>
                     </div>
                 </div>
